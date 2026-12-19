@@ -1,0 +1,108 @@
+name: Build debug APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - arabic-numerals-setting
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-debug-apk-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    env:
+      # scripts/set-env.sh calls tput, which fails when TERM is unset
+      TERM: xterm
+    steps:
+      - name: Report disk space before cleanup
+        run: df -h /
+
+      - name: Free disk space
+        run: |
+          sudo rm -rf \
+            /usr/share/dotnet \
+            /opt/ghc \
+            /usr/local/lib/android/sdk/ndk \
+            /usr/local/lib/android/sdk/emulator \
+            /usr/local/lib/android/sdk/system-images \
+            /usr/local/lib/android/sdk/sources \
+            "$AGENT_TOOLSDIRECTORY"
+          sudo apt-get clean
+          df -h /
+
+      - name: Check out the repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+          submodules: false
+
+      - name: Fetch submodules with a shallow history
+        run: |
+          # .gitmodules marks the submodules as shallow, which fetches one commit of each
+          git submodule update --init --recursive
+          df -h /
+
+      - name: Set up JDK 25
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+
+      - name: Install Rust of version.rust with the Android targets
+        run: scripts/setup-rust.sh
+
+      - name: Install the Android SDK packages of version.properties
+        run: |
+          set -e
+          SDK_MANAGER="$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
+          SDK_PACKAGE=$(scripts/read-property.sh version.properties version.sdk_package)
+          BUILD_TOOLS=$(scripts/read-property.sh version.properties version.build_tools)
+          NDK_VERSION=$(scripts/read-property.sh version.properties version.ndk_primary)
+          CMAKE_VERSION=$(scripts/read-property.sh version.properties version.cmake)
+          yes | "$SDK_MANAGER" --licenses
+          yes | "$SDK_MANAGER" \
+            "platforms;$SDK_PACKAGE" \
+            "build-tools;$BUILD_TOOLS" \
+            "ndk;$NDK_VERSION" \
+            "cmake;$CMAKE_VERSION"
+          df -h /
+
+      - name: Write local.properties
+        env:
+          TELEGRAM_API_ID: ${{ secrets.TELEGRAM_API_ID }}
+          TELEGRAM_API_HASH: ${{ secrets.TELEGRAM_API_HASH }}
+        run: |
+          set -e
+          {
+            echo "sdk.dir=$ANDROID_SDK_ROOT"
+            echo "rust.dir=$(rustup show home)"
+            if [ -n "$TELEGRAM_API_ID" ] && [ -n "$TELEGRAM_API_HASH" ]; then
+              echo "telegram.api_id=$TELEGRAM_API_ID"
+              echo "telegram.api_hash=$TELEGRAM_API_HASH"
+            fi
+          } > local.properties
+          sed 's/^\(telegram\.api_hash=\).*/\1<redacted>/' local.properties
+
+      - name: Build the latest flavor for arm64
+        run: ./gradlew :app:assembleLatestDebug -Pabi=arm64 --no-daemon --stacktrace
+
+      - name: Report the APK and the disk space left
+        run: |
+          ls -l app/build/outputs/apk/latest/debug/
+          du -sh app/build
+          df -h /
+
+      - name: Upload the APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: tgx-latest-debug-arm64
+          path: app/build/outputs/apk/latest/debug/*.apk
+          if-no-files-found: error
+          retention-days: 7
