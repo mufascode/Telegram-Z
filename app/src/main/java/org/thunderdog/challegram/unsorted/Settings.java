@@ -2834,6 +2834,11 @@ public class Settings {
     setSetting(FLAG_OTHER_FORCE_ARABIC_NUMBERS, force);
   }
 
+  // @MadeByLLM("<model>", id = "arabic-numbers-setting")
+  public void toggleForceArabicNumbers () {
+    setForceArabicNumbers(!forceArabicNumbers());
+  }
+
   private Boolean needRestrictContent;
 
   public boolean needRestrictContent () {

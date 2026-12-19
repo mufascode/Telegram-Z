@@ -158,6 +158,8 @@ public class SettingsThemeController extends RecyclerViewController<SettingsThem
           v.setData(R.string.IconsBuiltIn);
         } else if (itemId == R.id.btn_reduceMotion) {
           v.getToggler().setRadioEnabled(Settings.instance().needReduceMotion(), isUpdate);
+        } else if (itemId == R.id.btn_forceArabicNumbers) {
+          v.getToggler().setRadioEnabled(Settings.instance().forceArabicNumbers(), isUpdate);
         } else if (itemId == R.id.btn_autoplayGIFs) {
           v.getToggler().setRadioEnabled(Settings.instance().needAutoplayGIFs(), isUpdate);
         } else if (itemId == R.id.btn_saveToGallery) {
@@ -517,6 +519,9 @@ public class SettingsThemeController extends RecyclerViewController<SettingsThem
       items.add(new ListItem(ListItem.TYPE_RADIO_SETTING, R.id.btn_customVibrations, 0, R.string.CustomVibrations));
       items.add(new ListItem(ListItem.TYPE_SEPARATOR_FULL));
       items.add(new ListItem(ListItem.TYPE_RADIO_SETTING, R.id.btn_reduceMotion, 0, R.string.ReduceMotion, Settings.instance().needReduceMotion()));
+      items.add(new ListItem(ListItem.TYPE_SEPARATOR_FULL));
+      // @MadeByLLM("<model>", id = "arabic-numbers-setting")
+      items.add(new ListItem(ListItem.TYPE_RADIO_SETTING, R.id.btn_forceArabicNumbers, 0, R.string.ForceArabicNumbers, Settings.instance().forceArabicNumbers()));
       if (Lang.rtl() || Lang.getLanguageDirection() != Lang.LANGUAGE_DIRECTION_LTR) {
         items.add(new ListItem(ListItem.TYPE_SEPARATOR_FULL));
         items.add(new ListItem(ListItem.TYPE_RADIO_SETTING, R.id.btn_switchRtl, 0, R.string.RtlLayout));
@@ -962,6 +967,10 @@ public class SettingsThemeController extends RecyclerViewController<SettingsThem
     if (viewId == R.id.btn_reduceMotion) {
       Settings.instance().toggleReduceMotion();
       adapter.updateValuedSettingById(R.id.btn_reduceMotion);
+    } else if (viewId == R.id.btn_forceArabicNumbers) {
+      // @MadeByLLM("<model>", id = "arabic-numbers-setting")
+      Settings.instance().toggleForceArabicNumbers();
+      adapter.updateValuedSettingById(R.id.btn_forceArabicNumbers);
     } else if (viewId == R.id.btn_icon) {
       SettingsCloudIconController c = new SettingsCloudIconController(context, tdlib);
       c.setArguments(new SettingsCloudController.Args<>(this));

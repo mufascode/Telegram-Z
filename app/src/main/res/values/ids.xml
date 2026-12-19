@@ -946,6 +946,7 @@
   <item type="id" name="btn_downloads" />
   <item type="id" name="btn_galleryFiles" />
   <item type="id" name="btn_reduceMotion" />
+  <item type="id" name="btn_forceArabicNumbers" />
   <item type="id" name="btn_other" />
   <item type="id" name="btn_showMore" />
   <item type="id" name="btn_junk" />
